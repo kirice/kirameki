@@ -8,14 +8,19 @@ interface AnimeResponse { data?: JikanAnime }
 async function loadAnime(id: number) {
   try {
     const response = await fetch("https://api.jikan.moe/v4/anime/" + id + "/full", {
-      next: { revalidate: 3600 }, signal: AbortSignal.timeout(7000),
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(3500),
     });
     if (response.ok) {
       const payload = await response.json() as AnimeResponse;
-      if (payload.data) return fromJikan(payload.data);
+      if (payload.data) {
+        const live = fromJikan(payload.data);
+        const cached = getDemoAnime(id);
+        return cached ? { ...cached, ...live, image: live.image ?? cached.image, banner: cached.banner } : live;
+      }
     }
   } catch {
-    // Keep the page usable with the local sample if the upstream API is unavailable.
+    // Serve the curated catalogue entry rather than turning an upstream outage into a 404.
   }
   return getDemoAnime(id);
 }
@@ -23,7 +28,10 @@ async function loadAnime(id: number) {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const anime = await loadAnime(Number(id));
-  return { title: anime ? (anime.titleEnglish || anime.title) : "Аниме не найдено", description: anime?.synopsis ?? "Информация об аниме в каталоге KIRAMEKI." };
+  return {
+    title: anime ? (anime.titleEnglish || anime.title) : "Аниме не найдено",
+    description: anime?.synopsis ?? "Информация об аниме в каталоге KIRAMEKI.",
+  };
 }
 
 export default async function AnimePage({ params }: { params: Promise<{ id: string }> }) {

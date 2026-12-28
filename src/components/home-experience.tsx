@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowLeft, ArrowRight, BookmarkPlus, Play, Sparkles, Star } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, BookmarkPlus, Sparkles, Star } from "lucide-react";
 import { AnimeCard } from "@/components/anime-card";
 import { useLibrary } from "@/components/library-provider";
-import { DEMO_ANIME, type Anime } from "@/lib/anime";
+import { CATALOG_SEED } from "@/lib/catalog-seed";
+import type { Anime } from "@/lib/anime";
 
 const collections = [
   { eyebrow: "ТИШИНА МЕЖДУ СЛОВ", title: "Истории, которые остаются", copy: "Аниме о памяти, взрослении и маленьких моментах, меняющих всё.", tag: "Драма и повседневность", tone: "lavender" },
@@ -14,20 +15,23 @@ const collections = [
 ];
 
 export function HomeExperience() {
-  const [anime, setAnime] = useState<Anime[]>(DEMO_ANIME);
+  const [anime, setAnime] = useState<Anime[]>(CATALOG_SEED.slice(0, 16));
   const [activeSlide, setActiveSlide] = useState(0);
   const [paused, setPaused] = useState(false);
   const railRef = useRef<HTMLDivElement>(null);
   const { entries } = useLibrary();
   const heroSlides = anime.slice(0, 4);
-  const hero = heroSlides[activeSlide] ?? DEMO_ANIME[0];
+  const hero = heroSlides[activeSlide] ?? CATALOG_SEED[0];
 
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/anime?limit=16", { signal: controller.signal })
       .then((response) => response.ok ? response.json() : Promise.reject(new Error("Anime feed unavailable")))
       .then((payload: { data?: Anime[] }) => {
-        if (payload.data && payload.data.length > 0) { setAnime(payload.data); setActiveSlide(0); }
+        if (payload.data && payload.data.length > 0) {
+          setAnime(payload.data);
+          setActiveSlide(0);
+        }
       }).catch(() => undefined);
     return () => controller.abort();
   }, []);
@@ -45,7 +49,7 @@ export function HomeExperience() {
   return (
     <main>
       <section className="hero-wrap container" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-        <div className="hero-panel" style={hero.image ? { backgroundImage: "linear-gradient(90deg, rgba(8,8,19,.98) 0%, rgba(8,8,19,.88) 32%, rgba(8,8,19,.26) 76%, rgba(8,8,19,.12) 100%), linear-gradient(0deg, #090914 0%, transparent 36%), url(" + hero.image + ")" } : undefined}>
+        <div className="hero-panel" style={(hero.banner || hero.image) ? { backgroundImage: "linear-gradient(90deg, rgba(8,8,19,.98) 0%, rgba(8,8,19,.88) 32%, rgba(8,8,19,.26) 76%, rgba(8,8,19,.12) 100%), linear-gradient(0deg, #090914 0%, transparent 36%), url(" + (hero.banner || hero.image) + ")" } : undefined}>
           <div className="hero-grain" /><div className="hero-orbit hero-orbit-one" /><div className="hero-orbit hero-orbit-two" />
           <div className="hero-content">
             <div className="eyebrow"><span className="eyebrow-line" /><Sparkles size={14} /> ВАША СЛЕДУЮЩАЯ ИСТОРИЯ</div>
@@ -59,7 +63,7 @@ export function HomeExperience() {
             </div>
             <div className="hero-genres">{hero.genres.slice(0, 3).map((genre) => <span key={genre}>{genre}</span>)}</div>
             <div className="hero-actions">
-              <Link className="button button-primary" href={"/anime/" + hero.id}><Play size={16} fill="currentColor" /> Подробнее</Link>
+              <Link className="button button-primary" href={"/anime/" + hero.id}><BookOpen size={16} /> Об этом аниме</Link>
               <Link className="button button-quiet" href="/catalog">Исследовать каталог <ArrowRight size={16} /></Link>
             </div>
           </div>
