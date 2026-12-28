@@ -17,6 +17,7 @@ export function AnimeDetail({ anime }: { anime: Anime }) {
   const saved = isSaved(anime.id);
   const current = entries.find((entry) => entry.anime.id === anime.id);
   const heroArt = anime.banner || anime.image;
+  const hasSynopsis = Boolean(anime.synopsis?.trim()) && !anime.synopsis.startsWith("Основные сведения и постер") && !anime.synopsis.startsWith("Произведение в жанрах:");
 
   return (
     <main className="container detail-shell">
@@ -31,7 +32,7 @@ export function AnimeDetail({ anime }: { anime: Anime }) {
             {anime.score !== null && <span className="hero-rating"><Star size={15} fill="currentColor" /> {anime.score.toFixed(1)}</span>}
             <span>{anime.year ?? "Год не указан"}</span><i /><span>{anime.type ?? "Тип не указан"}</span><i /><span>{anime.episodes ? anime.episodes + " эпизодов" : "Эпизоды не указаны"}</span>
           </div>
-          <p className="detail-synopsis">{anime.synopsis}</p>
+          {hasSynopsis && <p className="detail-synopsis">{anime.synopsis}</p>}
           <div className="hero-genres">{anime.genres.slice(0, 5).map((genre) => <span key={genre}>{genre}</span>)}</div>
           <div className="detail-actions">
             <button className="button button-primary" type="button" onClick={() => toggleSaved(anime)}>{saved ? <Check size={16} /> : <Bookmark size={16} />}{saved ? "В коллекции" : "Добавить в коллекцию"}</button>
@@ -46,7 +47,7 @@ export function AnimeDetail({ anime }: { anime: Anime }) {
         </div>
         {tab === "overview" ? (
           <div className="detail-overview">
-            <div><h2>Об этой истории</h2><p>{anime.synopsis}</p><p className="detail-note">Описание и метаданные могут отличаться в зависимости от доступности информации в исходном каталоге.</p></div>
+            <div><h2>Об этой истории</h2>{hasSynopsis ? <p>{anime.synopsis}</p> : <p className="detail-note">Подробный синопсис для этой записи пока недоступен. Здесь показаны проверяемые сведения, рейтинг, формат и жанры.</p>}<p className="detail-note">Сведения о произведении могут обновляться из внешнего каталога.</p></div>
             <aside><h3>Информация</h3><dl>
               <div><dt>Оригинальное название</dt><dd>{anime.titleJapanese || "Не указано"}</dd></div>
               <div><dt>Год</dt><dd>{anime.year ?? "Не указан"}</dd></div>

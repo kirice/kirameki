@@ -17,7 +17,7 @@ async function loadAnime(id: number) {
       const payload = await response.json() as AnimeResponse;
       if (payload.data) {
         const live = fromJikan(payload.data);
-        return cached ? { ...cached, ...live, image: live.image ?? cached.image, banner: cached.banner } : live;
+        return cached ? { ...cached, ...live, image: live.image ?? cached.image, banner: cached.banner, synopsis: live.synopsis === "Описание пока не добавлено." ? cached.synopsis : live.synopsis } : live;
       }
     }
   } catch {

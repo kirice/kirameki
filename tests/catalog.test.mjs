@@ -23,3 +23,10 @@ test("offline catalogue contains no explicit-only genre categories", () => {
     assert.equal(anime.genres.some((genre) => blocked.has(genre)), false);
   }
 });
+
+
+test("featured catalogue entries have editorial summaries instead of technical placeholders", () => {
+  const featured = CATALOG_SEED.slice(0, 40);
+  assert.ok(featured.filter((anime) => anime.synopsis.length > 100).length >= 35);
+  assert.equal(featured.some((anime) => anime.synopsis.startsWith("Описание появится")), false);
+});
