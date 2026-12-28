@@ -36,14 +36,9 @@ export function SiteHeader() {
   }, []);
 
   useEffect(() => {
-    if (!searchOpen || query.trim().length < 2) {
-      setResults([]);
-      setSearching(false);
-      return;
-    }
+    if (!searchOpen || query.trim().length < 2) return;
     const controller = new AbortController();
     const timeout = window.setTimeout(async () => {
-      setSearching(true);
       try {
         const response = await fetch("/api/anime?q=" + encodeURIComponent(query.trim()) + "&limit=6", { signal: controller.signal });
         if (!response.ok) throw new Error("Search failed");
@@ -58,7 +53,7 @@ export function SiteHeader() {
     return () => { window.clearTimeout(timeout); controller.abort(); };
   }, [query, searchOpen]);
 
-  const closeSearch = () => { setSearchOpen(false); setQuery(""); setResults([]); };
+  const closeSearch = () => { setSearchOpen(false); setQuery(""); setResults([]); setSearching(false); };
 
   return (
     <>
@@ -90,7 +85,12 @@ export function SiteHeader() {
           <section className="search-dialog" role="dialog" aria-modal="true" aria-label="Поиск аниме">
             <div className="search-dialog-top">
               <Search size={20} />
-              <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Название аниме, жанр или персонаж..." aria-label="Поисковый запрос" />
+              <input autoFocus value={query} onChange={(event) => {
+                const value = event.target.value;
+                setQuery(value);
+                setSearching(value.trim().length >= 2);
+                if (value.trim().length < 2) setResults([]);
+              }} placeholder="Название аниме, жанр или персонаж..." aria-label="Поисковый запрос" />
               <button className="icon-button" type="button" onClick={closeSearch} aria-label="Закрыть поиск"><X size={18} /></button>
             </div>
             <div className="search-dialog-body">

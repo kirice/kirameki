@@ -20,23 +20,32 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
+    let restored: Record<number, LibraryEntry> = {};
     try {
       const stored = window.localStorage.getItem(STORAGE_KEY);
       if (stored) {
         const parsed: unknown = JSON.parse(stored);
         if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-          setItems(parsed as Record<number, LibraryEntry>);
+          restored = parsed as Record<number, LibraryEntry>;
         }
       }
     } catch {
-      window.localStorage.removeItem(STORAGE_KEY);
-    } finally {
-      setIsReady(true);
+      try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* Storage may be disabled by the browser. */ }
     }
+    // Browser storage is read after hydration to keep server and first-client markup identical.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setItems(restored);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIsReady(true);
   }, []);
 
   useEffect(() => {
-    if (isReady) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    if (!isReady) return;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch {
+      // The UI remains usable for this session when storage is unavailable or full.
+    }
   }, [isReady, items]);
 
   const toggleSaved = useCallback((anime: Anime) => {
