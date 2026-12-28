@@ -25,6 +25,12 @@ test("offline catalogue contains no explicit-only genre categories", () => {
 });
 
 
+test("seeded cards retain AniList IDs for unambiguous detail routes", () => {
+  const first = CATALOG_SEED[0];
+  assert.ok(first.anilistId);
+  assert.equal(getCatalogAnimeByAniListId(first.anilistId)?.id, first.id);
+});
+
 test("featured catalogue entries have editorial summaries instead of technical placeholders", () => {
   const featured = CATALOG_SEED.slice(0, 40);
   assert.ok(featured.filter((anime) => anime.synopsis.length > 100).length >= 35);

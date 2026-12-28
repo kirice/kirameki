@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { CalendarDays, Clock3, Info, Radio } from "lucide-react";
 import Link from "next/link";
 import { AnimeCard } from "@/components/anime-card";
@@ -14,6 +14,18 @@ const days: Array<{ id: WeekdayId; label: string }> = [
   { id: "sunday", label: "Вс" },
 ];
 
+function subscribeTimezone() {
+  return () => undefined;
+}
+
+function getBrowserTimezone() {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+}
+
+function getServerTimezone() {
+  return "UTC";
+}
+
 interface ScheduleItem {
   anime: Anime;
   episode: number;
@@ -24,27 +36,19 @@ interface ScheduleItem {
 }
 
 export function ScheduleView() {
-  const [timezone, setTimezone] = useState<string | null>(null);
-  const [today, setToday] = useState<WeekdayId>("monday");
-  const [day, setDay] = useState<WeekdayId>("monday");
+  const timezone = useSyncExternalStore(subscribeTimezone, getBrowserTimezone, getServerTimezone);
+  const today = new Intl.DateTimeFormat("en", { weekday: "long", timeZone: timezone })
+    .format(new Date()).toLowerCase() as WeekdayId;
+  const [selectedDay, setSelectedDay] = useState<WeekdayId | null>(null);
+  const day = selectedDay ?? today;
   const [items, setItems] = useState<ScheduleItem[]>([]);
   const [scheduleDate, setScheduleDate] = useState<string | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [fallback, setFallback] = useState(false);
-  const requestKey = timezone ? timezone + ":" + day : "";
-  const loading = !timezone || loadedKey !== requestKey;
+  const requestKey = timezone + ":" + day;
+  const loading = loadedKey !== requestKey;
 
   useEffect(() => {
-    const localTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-    const localToday = new Intl.DateTimeFormat("en", { weekday: "long", timeZone: localTimezone })
-      .format(new Date()).toLowerCase() as WeekdayId;
-    setTimezone(localTimezone);
-    setToday(localToday);
-    setDay(localToday);
-  }, []);
-
-  useEffect(() => {
-    if (!timezone) return;
     const controller = new AbortController();
     const params = new URLSearchParams({ day, timezone });
 
@@ -83,7 +87,7 @@ export function ScheduleView() {
 
       <div className="schedule-day-picker" aria-label="Выбор дня недели">
         {days.map((item) => (
-          <button type="button" className={day === item.id ? "active" : ""} key={item.id} onClick={() => setDay(item.id)}>
+          <button type="button" className={day === item.id ? "active" : ""} key={item.id} onClick={() => setSelectedDay(item.id)}>
             <span>{item.label}</span><small>{item.id === today ? "Сегодня" : " "}</small>
           </button>
         ))}
