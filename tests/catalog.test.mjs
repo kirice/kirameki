@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CATALOG_SEED } from "../src/lib/catalog-seed.ts";
-import { getDemoAnime } from "../src/lib/anime.ts";
+import { CATALOG_SEED, getCatalogAnime } from "../src/lib/catalog-seed.ts";
 
 test("the offline catalogue has unique IDs and real cover artwork", () => {
   const ids = CATALOG_SEED.map((anime) => anime.id);
@@ -12,10 +11,10 @@ test("the offline catalogue has unique IDs and real cover artwork", () => {
 });
 
 test("featured titles retain cover and banner artwork when the upstream API is unavailable", () => {
-  const frieren = getDemoAnime(52991);
+  const frieren = getCatalogAnime(52991);
   assert.ok(frieren?.image?.startsWith("https://"), "Frieren must have a remote cover");
   assert.ok(frieren?.banner?.startsWith("https://"), "Frieren must have a wide banner");
-  assert.equal(getDemoAnime(999999999), undefined);
+  assert.equal(getCatalogAnime(999999999), undefined);
 });
 
 test("offline catalogue contains no explicit-only genre categories", () => {

@@ -1,5 +1,3 @@
-import { CATALOG_SEED } from "./catalog-seed";
-
 export type LibraryStatus = "watching" | "planned" | "completed" | "paused" | "dropped";
 
 export interface Anime {
@@ -74,9 +72,5 @@ export const DEMO_ANIME: Anime[] = [
 ];
 
 export function getDemoAnime(id: number): Anime | undefined {
-  const curated = CATALOG_SEED.find((anime) => anime.id === id);
-  const local = DEMO_ANIME.find((anime) => anime.id === id);
-  if (!curated) return local;
-  if (!local) return curated;
-  return { ...curated, ...local, image: local.image ?? curated.image, banner: curated.banner };
+  return DEMO_ANIME.find((anime) => anime.id === id);
 }

@@ -1748,3 +1748,8 @@ export const CATALOG_SEED: Anime[] = [
     "synopsis": "Описание появится после загрузки полной карточки произведения."
   }
 ];
+
+
+export function getCatalogAnime(id: number): Anime | undefined {
+  return CATALOG_SEED.find((anime) => anime.id === id);
+}

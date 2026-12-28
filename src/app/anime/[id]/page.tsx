@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AnimeDetail } from "@/components/anime-detail";
 import { fromJikan, getDemoAnime, type JikanAnime } from "@/lib/anime";
+import { getCatalogAnime } from "@/lib/catalog-seed";
 
 interface AnimeResponse { data?: JikanAnime }
 
 async function loadAnime(id: number) {
+  const cached = getCatalogAnime(id) ?? getDemoAnime(id);
   try {
     const response = await fetch("https://api.jikan.moe/v4/anime/" + id + "/full", {
       next: { revalidate: 3600 },
@@ -15,14 +17,13 @@ async function loadAnime(id: number) {
       const payload = await response.json() as AnimeResponse;
       if (payload.data) {
         const live = fromJikan(payload.data);
-        const cached = getDemoAnime(id);
         return cached ? { ...cached, ...live, image: live.image ?? cached.image, banner: cached.banner } : live;
       }
     }
   } catch {
     // Serve the curated catalogue entry rather than turning an upstream outage into a 404.
   }
-  return getDemoAnime(id);
+  return cached;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
