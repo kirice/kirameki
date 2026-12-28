@@ -1,7 +1,10 @@
 export type LibraryStatus = "watching" | "planned" | "completed" | "paused" | "dropped";
 
 export interface Anime {
+  /** Stable KIRAMEKI identifier: MyAnimeList ID when available, otherwise AniList ID. */
   id: number;
+  /** AniList ID is retained so links and detail lookups are never ambiguous. */
+  anilistId?: number;
   title: string;
   titleEnglish: string | null;
   titleJapanese: string | null;
@@ -22,42 +25,86 @@ export interface LibraryEntry {
   addedAt: number;
 }
 
-export interface JikanAnime {
-  mal_id: number;
-  title: string;
-  title_english?: string | null;
-  title_japanese?: string | null;
-  images?: {
-    webp?: { image_url?: string; large_image_url?: string };
-    jpg?: { image_url?: string; large_image_url?: string };
-  };
-  year?: number | null;
-  score?: number | null;
-  type?: string | null;
+export interface AniListMedia {
+  id: number;
+  idMal?: number | null;
+  title?: { romaji?: string | null; english?: string | null; native?: string | null } | null;
+  coverImage?: { extraLarge?: string | null; large?: string | null } | null;
+  bannerImage?: string | null;
+  startDate?: { year?: number | null } | null;
+  seasonYear?: number | null;
+  averageScore?: number | null;
+  format?: string | null;
   episodes?: number | null;
   status?: string | null;
-  genres?: Array<{ name: string }>;
-  themes?: Array<{ name: string }>;
-  synopsis?: string | null;
-  aired?: { from?: string | null };
+  genres?: string[] | null;
+  description?: string | null;
+  siteUrl?: string | null;
 }
 
-export function fromJikan(item: JikanAnime): Anime {
-  const year = item.year ?? (item.aired?.from ? new Date(item.aired.from).getFullYear() : null);
+const GENRE_LABELS: Record<string, string> = {
+  Action: "Экшен", Adventure: "Приключения", Comedy: "Комедия", Drama: "Драма",
+  Fantasy: "Фэнтези", Romance: "Романтика", "Slice of Life": "Повседневность",
+  "Sci-Fi": "Фантастика", Mystery: "Детектив", Suspense: "Триллер", Thriller: "Триллер",
+  Horror: "Ужасы", Psychological: "Психология", Sports: "Спорт", Music: "Музыка",
+  Supernatural: "Сверхъестественное", Mecha: "Меха", Historical: "Историческое",
+  Military: "Военное", School: "Школа", Space: "Космос", Gourmet: "Кулинария",
+  "Award Winning": "Награды", "Girls Love": "Юри", "Boys Love": "Сёнэн-ай",
+  "Mahou Shoujo": "Махо-сёдзё", "Avant Garde": "Экспериментальное", Work: "Работа",
+};
+
+const FORMAT_LABELS: Record<string, string> = {
+  TV: "TV", TV_SHORT: "TV Short", MOVIE: "Movie", SPECIAL: "Special",
+  OVA: "OVA", ONA: "ONA", MUSIC: "Music",
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  FINISHED: "Завершено", RELEASING: "Выходит", NOT_YET_RELEASED: "Скоро выйдет",
+  CANCELLED: "Отменено", HIATUS: "На паузе",
+};
+
+function plainText(value: string | null | undefined): string {
+  if (!value) return "Описание пока не добавлено.";
+  return value
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(?:p|div|li|h[1-6])\s*>/gi, "\n\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, "\"")
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/\n[ \t]+\n/g, "\n\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim() || "Описание пока не добавлено.";
+}
+
+export function fromAniList(item: AniListMedia): Anime {
+  const title = item.title?.romaji || item.title?.english || "Без названия";
+  const year = item.startDate?.year ?? item.seasonYear ?? null;
+  const rawScore = item.averageScore;
   return {
-    id: item.mal_id,
-    title: item.title || "Без названия",
-    titleEnglish: item.title_english ?? null,
-    titleJapanese: item.title_japanese ?? null,
-    image: item.images?.webp?.large_image_url ?? item.images?.jpg?.large_image_url ?? item.images?.webp?.image_url ?? null,
+    id: item.idMal ?? item.id,
+    anilistId: item.id,
+    title,
+    titleEnglish: item.title?.english ?? null,
+    titleJapanese: item.title?.native ?? null,
+    image: item.coverImage?.extraLarge ?? item.coverImage?.large ?? null,
+    banner: item.bannerImage ?? null,
     year: typeof year === "number" && Number.isFinite(year) ? year : null,
-    score: typeof item.score === "number" ? item.score : null,
-    type: item.type ?? null,
-    episodes: item.episodes ?? null,
-    status: item.status ?? null,
-    genres: [...(item.genres ?? []), ...(item.themes ?? [])].map((genre) => genre.name).filter(Boolean),
-    synopsis: item.synopsis ?? "Описание пока не добавлено.",
+    score: typeof rawScore === "number" && Number.isFinite(rawScore) ? Number((rawScore / 10).toFixed(1)) : null,
+    type: item.format ? (FORMAT_LABELS[item.format] ?? item.format) : null,
+    episodes: typeof item.episodes === "number" ? item.episodes : null,
+    status: item.status ? (STATUS_LABELS[item.status] ?? item.status) : null,
+    genres: (item.genres ?? []).map((genre) => GENRE_LABELS[genre] ?? genre).filter(Boolean),
+    synopsis: plainText(item.description),
   };
+}
+
+export function getAnimeHref(anime: Pick<Anime, "id" | "anilistId">): string {
+  const path = "/anime/" + anime.id;
+  return anime.anilistId ? path + "?al=" + anime.anilistId : path;
 }
 
 export const DEMO_ANIME: Anime[] = [

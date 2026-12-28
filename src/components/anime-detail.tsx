@@ -17,7 +17,7 @@ export function AnimeDetail({ anime }: { anime: Anime }) {
   const saved = isSaved(anime.id);
   const current = entries.find((entry) => entry.anime.id === anime.id);
   const heroArt = anime.banner || anime.image;
-  const hasSynopsis = Boolean(anime.synopsis?.trim()) && !anime.synopsis.startsWith("Основные сведения и постер") && !anime.synopsis.startsWith("Произведение в жанрах:");
+  const hasSynopsis = Boolean(anime.synopsis?.trim()) && anime.synopsis !== "Описание пока не добавлено." && !anime.synopsis.startsWith("Основные сведения и постер") && !anime.synopsis.startsWith("Произведение в жанрах:");
 
   return (
     <main className="container detail-shell">
@@ -27,7 +27,7 @@ export function AnimeDetail({ anime }: { anime: Anime }) {
         <div className="detail-copy">
           <div className="eyebrow"><span className="eyebrow-line" /> KIRAMEKI TITLE ARCHIVE</div>
           <h1>{anime.titleEnglish || anime.title}</h1>
-          {anime.titleJapanese && <p className="detail-japanese">{anime.titleJapanese}</p>}
+          {anime.title !== (anime.titleEnglish || anime.title) && <p className="detail-japanese">{anime.title}</p>}
           <div className="detail-meta">
             {anime.score !== null && <span className="hero-rating"><Star size={15} fill="currentColor" /> {anime.score.toFixed(1)}</span>}
             <span>{anime.year ?? "Год не указан"}</span><i /><span>{anime.type ?? "Тип не указан"}</span><i /><span>{anime.episodes ? anime.episodes + " эпизодов" : "Эпизоды не указаны"}</span>

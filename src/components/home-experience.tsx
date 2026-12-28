@@ -6,7 +6,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, BookOpen, BookmarkPlus, Sparkles, Sta
 import { AnimeCard } from "@/components/anime-card";
 import { useLibrary } from "@/components/library-provider";
 import { CATALOG_SEED } from "@/lib/catalog-seed";
-import type { Anime } from "@/lib/anime";
+import { getAnimeHref, type Anime } from "@/lib/anime";
 
 const collections = [
   { eyebrow: "ТИШИНА МЕЖДУ СЛОВ", title: "Истории, которые остаются", copy: "Аниме о памяти, взрослении и маленьких моментах, меняющих всё.", tag: "Драма и повседневность", tone: "lavender" },
@@ -55,7 +55,7 @@ export function HomeExperience() {
             <div className="eyebrow"><span className="eyebrow-line" /><Sparkles size={14} /> ВАША СЛЕДУЮЩАЯ ИСТОРИЯ</div>
             <div className="editor-pick"><span className="editor-dot" /> ВЫБОР KIRAMEKI</div>
             <h1>{hero.titleEnglish || hero.title}<span className="hero-title-dot">.</span></h1>
-            <p className="hero-japanese">{hero.titleJapanese || "物語は、ここから始まる"}</p>
+            <p className="hero-japanese">{hero.title !== hero.titleEnglish ? hero.title : "ANIME · STORIES · DISCOVERY"}</p>
             <p className="hero-description">{hero.synopsis}</p>
             <div className="hero-meta">
               {hero.score !== null && <span className="hero-rating"><Star size={15} fill="currentColor" /> {hero.score.toFixed(1)}</span>}
@@ -63,7 +63,7 @@ export function HomeExperience() {
             </div>
             <div className="hero-genres">{hero.genres.slice(0, 3).map((genre) => <span key={genre}>{genre}</span>)}</div>
             <div className="hero-actions">
-              <Link className="button button-primary" href={"/anime/" + hero.id}><BookOpen size={16} /> Об этом аниме</Link>
+              <Link className="button button-primary" href={getAnimeHref(hero)}><BookOpen size={16} /> Об этом аниме</Link>
               <Link className="button button-quiet" href="/catalog">Исследовать каталог <ArrowRight size={16} /></Link>
             </div>
           </div>

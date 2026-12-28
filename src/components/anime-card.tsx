@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Bookmark, Star } from "lucide-react";
 import { useLibrary } from "@/components/library-provider";
-import type { Anime } from "@/lib/anime";
+import { getAnimeHref, type Anime } from "@/lib/anime";
 
 export function AnimeCard({ anime, index = 0 }: { anime: Anime; index?: number }) {
   const { isSaved, toggleSaved } = useLibrary();
@@ -12,7 +12,7 @@ export function AnimeCard({ anime, index = 0 }: { anime: Anime; index?: number }
 
   return (
     <article className="anime-card" style={{ animationDelay: Math.min(index * 45, 360) + "ms" }}>
-      <Link className="anime-card-link" href={"/anime/" + anime.id} aria-label={"Открыть " + anime.title}>
+      <Link className="anime-card-link" href={getAnimeHref(anime)} aria-label={"Открыть " + anime.title}>
         <div className="anime-poster" style={{
           backgroundColor: "hsl(" + hue + " 30% 18%)",
           backgroundImage: anime.image ? undefined : "radial-gradient(circle at 75% 20%, hsla(" + hue + ", 74%, 62%, .38), transparent 35%), linear-gradient(145deg, hsl(" + hue + " 34% 25%), #111020 72%)",

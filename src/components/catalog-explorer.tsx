@@ -91,7 +91,7 @@ export function CatalogExplorer() {
     {filtersOpen && <section className="filter-panel">
       <div className="filter-group"><strong>Жанр</strong><div className="filter-chips">{["Все", ...genres].map((item) => <button type="button" key={item} onClick={() => setGenre(item)} className={genre === item ? "selected" : ""}>{item}</button>)}</div></div>
       <div className="filter-row">
-        <label>Тип произведения<select value={type} onChange={(event) => { setType(event.target.value); setPage(1); }}><option>Все</option><option>TV</option><option>Movie</option><option>OVA</option><option>ONA</option><option>Special</option></select></label>
+        <label>Тип произведения<select value={type} onChange={(event) => { setType(event.target.value); setPage(1); }}><option>Все</option><option>TV</option><option>TV Short</option><option>Movie</option><option>OVA</option><option>ONA</option><option>Special</option><option>Music</option></select></label>
         <label>Год выхода<select value={year} onChange={(event) => setYear(event.target.value)}><option>Все</option>{Array.from({ length: 27 }, (_, index) => String(new Date().getFullYear() - index)).map((item) => <option key={item}>{item}</option>)}</select></label>
         <button type="button" className="reset-filters" onClick={reset}>Сбросить фильтры <X size={14} /></button>
       </div>

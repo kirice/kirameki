@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CATALOG_SEED, getCatalogAnime } from "../src/lib/catalog-seed.ts";
+import { CATALOG_SEED, getCatalogAnime, getCatalogAnimeByAniListId } from "../src/lib/catalog-seed.ts";
 
 test("the offline catalogue has unique IDs and real cover artwork", () => {
   const ids = CATALOG_SEED.map((anime) => anime.id);

@@ -1,13 +1,27 @@
 import { NextResponse } from "next/server";
 import { CATALOG_SEED } from "@/lib/catalog-seed";
-import { fromJikan, type Anime, type JikanAnime } from "@/lib/anime";
+import { fromAniList, type AniListMedia, type Anime } from "@/lib/anime";
+import { ANILIST_MEDIA_FIELDS, requestAniList } from "@/lib/anilist";
 
-export const revalidate = 1800;
+export const revalidate = 900;
 
-interface JikanResponse {
-  data?: JikanAnime[];
-  pagination?: { has_next_page?: boolean; current_page?: number; last_visible_page?: number };
+interface AniListPage {
+  Page: {
+    pageInfo: { currentPage: number; hasNextPage: boolean; lastPage: number; total: number };
+    media: AniListMedia[];
+  };
 }
+
+const SEARCH_QUERY = [
+  "query SearchAnime($page: Int!, $perPage: Int!, $search: String, $sort: [MediaSort], $format: MediaFormat) {",
+  "  Page(page: $page, perPage: $perPage) {",
+  "    pageInfo { currentPage hasNextPage lastPage total }",
+  "    media(search: $search, type: ANIME, sort: $sort, format: $format, isAdult: false) {",
+  ANILIST_MEDIA_FIELDS,
+  "    }",
+  "  }",
+  "}",
+].join("\n");
 
 function snapshotResponse(query: string | null, type: string | null, orderBy: string | null, page: number, limit: number) {
   let matches = CATALOG_SEED.filter((item) => {
@@ -29,6 +43,7 @@ function snapshotResponse(query: string | null, type: string | null, orderBy: st
       current_page: page,
       has_next_page: start + limit < matches.length,
       last_visible_page: Math.max(1, Math.ceil(matches.length / limit)),
+      total: matches.length,
     },
     fallback: true,
     source: "curated-snapshot",
@@ -37,49 +52,66 @@ function snapshotResponse(query: string | null, type: string | null, orderBy: st
   });
 }
 
+function toAniListSort(orderBy: string | null): string[] {
+  switch (orderBy) {
+    case "score": return ["SCORE_DESC"];
+    case "title": return ["TITLE_ROMAJI"];
+    case "start_date": return ["START_DATE_DESC"];
+    case "members":
+    case "popularity":
+    case null:
+    default: return ["POPULARITY_DESC"];
+  }
+}
+
+function toAniListFormat(type: string | null): string | null {
+  if (!type || type === "Все") return null;
+  const formats: Record<string, string> = {
+    TV: "TV", "TV Short": "TV_SHORT", Movie: "MOVIE", Special: "SPECIAL",
+    OVA: "OVA", ONA: "ONA", Music: "MUSIC",
+  };
+  return formats[type] ?? null;
+}
+
 export async function GET(request: Request) {
   const incoming = new URL(request.url);
   const rawLimit = Number.parseInt(incoming.searchParams.get("limit") ?? "24", 10);
   const rawPage = Number.parseInt(incoming.searchParams.get("page") ?? "1", 10);
   const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 25) : 24;
-  const page = Number.isFinite(rawPage) ? Math.max(rawPage, 1) : 1;
+  const page = Number.isFinite(rawPage) ? Math.min(Math.max(rawPage, 1), 100) : 1;
   const query = incoming.searchParams.get("q")?.trim().slice(0, 100) || null;
   const type = incoming.searchParams.get("type");
   const orderBy = incoming.searchParams.get("order_by");
-  const allowedSorts = new Set(["score", "title", "start_date", "popularity", "members"]);
 
+  const allowedSorts = new Set(["score", "title", "start_date", "popularity", "members"]);
   if (orderBy && !allowedSorts.has(orderBy)) {
     return NextResponse.json({ error: "Unsupported sort option" }, { status: 400 });
   }
-
-  const params = new URLSearchParams({ limit: String(limit), page: String(page) });
-  if (query) params.set("q", query);
-  if (type && type !== "Все") params.set("type", type);
-  if (orderBy) {
-    params.set("order_by", orderBy);
-    params.set("sort", orderBy === "title" ? "asc" : "desc");
+  if (type && type !== "Все" && !toAniListFormat(type)) {
+    return NextResponse.json({ error: "Unsupported anime format" }, { status: 400 });
   }
-  if (!query && !type && !orderBy) params.set("filter", "bypopularity");
 
   try {
-    const endpoint = query || type || orderBy ? "anime" : "top/anime";
-    const response = await fetch("https://api.jikan.moe/v4/" + endpoint + "?" + params.toString(), {
-      next: { revalidate: query ? 180 : 1800 },
-      signal: AbortSignal.timeout(3500),
-      headers: { Accept: "application/json" },
-    });
-    if (!response.ok) throw new Error("Jikan API returned " + response.status);
-    const payload = await response.json() as JikanResponse;
-    const data: Anime[] = (payload.data ?? []).map(fromJikan);
-    if (data.length === 0) return snapshotResponse(query, type, orderBy, page, limit);
+    const payload = await requestAniList<AniListPage>(
+      SEARCH_QUERY,
+      { page, perPage: limit, search: query, sort: toAniListSort(orderBy), format: toAniListFormat(type) },
+      { revalidate: query ? 600 : 1800, timeoutMs: 8000 },
+    );
+    const result = payload.Page;
+    const data: Anime[] = (result.media ?? []).map(fromAniList);
 
     return NextResponse.json({
       data,
-      pagination: payload.pagination ?? { has_next_page: false },
+      pagination: {
+        current_page: result.pageInfo.currentPage,
+        has_next_page: result.pageInfo.hasNextPage,
+        last_visible_page: result.pageInfo.lastPage,
+        total: result.pageInfo.total,
+      },
       fallback: false,
-      source: "jikan",
+      source: "anilist",
     }, {
-      headers: { "Cache-Control": query ? "private, max-age=30" : "public, s-maxage=1800, stale-while-revalidate=3600" },
+      headers: { "Cache-Control": query ? "private, max-age=60" : "public, s-maxage=900, stale-while-revalidate=3600" },
     });
   } catch {
     return snapshotResponse(query, type, orderBy, page, limit);

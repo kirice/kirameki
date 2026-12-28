@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bookmark, Command, Menu, Search, Sparkles, X } from "lucide-react";
 import { useLibrary } from "@/components/library-provider";
-import type { Anime } from "@/lib/anime";
+import { getAnimeHref, type Anime } from "@/lib/anime";
 
 const navigation = [
   { href: "/", label: "Главная" },
@@ -94,15 +94,15 @@ export function SiteHeader() {
               <button className="icon-button" type="button" onClick={closeSearch} aria-label="Закрыть поиск"><X size={18} /></button>
             </div>
             <div className="search-dialog-body">
-              {query.trim().length < 2 ? <div className="search-hint"><Sparkles size={17} /> Начните вводить название. Поиск по каталогу MyAnimeList.</div>
+              {query.trim().length < 2 ? <div className="search-hint"><Sparkles size={17} /> Начните вводить название. Поиск по каталогу AniList.</div>
                 : searching ? <div className="search-hint">Ищем подходящие истории...</div>
                 : results.length === 0 ? <div className="search-hint">Ничего не найдено. Попробуйте другое название.</div>
-                : <div className="search-results">{results.map((anime) => <Link href={"/anime/" + anime.id} className="search-result" key={anime.id} onClick={closeSearch}>
+                : <div className="search-results">{results.map((anime) => <Link href={getAnimeHref(anime)} className="search-result" key={anime.id} onClick={closeSearch}>
                     <span className="search-result-art" style={anime.image ? { backgroundImage: "url(" + anime.image + ")" } : undefined} />
                     <span className="search-result-copy"><strong>{anime.title}</strong><small>{[anime.year, anime.type, anime.score ? "★ " + anime.score.toFixed(1) : null].filter(Boolean).join(" · ")}</small></span>
                   </Link>)}</div>}
             </div>
-            <div className="search-dialog-footer"><span>ESC — закрыть</span><span>Данные: Jikan API</span></div>
+            <div className="search-dialog-footer"><span>ESC — закрыть</span><span>Данные: AniList</span></div>
           </section>
         </div>
       )}
