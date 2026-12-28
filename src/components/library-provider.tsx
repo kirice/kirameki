@@ -35,7 +35,6 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
     // Browser storage is read after hydration to keep server and first-client markup identical.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setItems(restored);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsReady(true);
   }, []);
 
