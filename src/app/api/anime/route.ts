@@ -13,6 +13,17 @@ interface AniListPage {
 }
 
 const SEARCH_QUERY = [
+  "query SearchAnime($page: Int!, $perPage: Int!, $search: String, $sort: [MediaSort]) {",
+  "  Page(page: $page, perPage: $perPage) {",
+  "    pageInfo { currentPage hasNextPage lastPage total }",
+  "    media(search: $search, type: ANIME, sort: $sort, isAdult: false) {",
+  ANILIST_MEDIA_FIELDS,
+  "    }",
+  "  }",
+  "}",
+].join("\n");
+
+const FORMATTED_SEARCH_QUERY = [
   "query SearchAnime($page: Int!, $perPage: Int!, $search: String, $sort: [MediaSort], $format: MediaFormat) {",
   "  Page(page: $page, perPage: $perPage) {",
   "    pageInfo { currentPage hasNextPage lastPage total }",
@@ -52,15 +63,14 @@ function snapshotResponse(query: string | null, type: string | null, orderBy: st
   });
 }
 
-function toAniListSort(orderBy: string | null): string[] {
+function toAniListSort(orderBy: string | null, hasQuery: boolean): string[] {
   switch (orderBy) {
     case "score": return ["SCORE_DESC"];
     case "title": return ["TITLE_ROMAJI"];
     case "start_date": return ["START_DATE_DESC"];
     case "members":
-    case "popularity":
-    case null:
-    default: return ["POPULARITY_DESC"];
+    case "popularity": return ["POPULARITY_DESC"];
+    default: return hasQuery ? ["SEARCH_MATCH"] : ["POPULARITY_DESC"];
   }
 }
 
@@ -92,9 +102,18 @@ export async function GET(request: Request) {
   }
 
   try {
+    const format = toAniListFormat(type);
+    const variables: Record<string, string | number | string[] | null> = {
+      page,
+      perPage: limit,
+      search: query,
+      sort: toAniListSort(orderBy, Boolean(query)),
+    };
+    if (format) variables.format = format;
+
     const payload = await requestAniList<AniListPage>(
-      SEARCH_QUERY,
-      { page, perPage: limit, search: query, sort: toAniListSort(orderBy), format: toAniListFormat(type) },
+      format ? FORMATTED_SEARCH_QUERY : SEARCH_QUERY,
+      variables,
       { revalidate: query ? 600 : 1800, timeoutMs: 8000 },
     );
     const result = payload.Page;
