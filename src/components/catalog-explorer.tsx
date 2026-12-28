@@ -47,7 +47,10 @@ export function CatalogExplorer() {
 
   const visible = useMemo(() => anime.filter((item) => {
     const selectedGenre = genres.find((itemGenre) => itemGenre.label === genre);
-    const matchesGenre = genre === "Все" || item.genres.some((value) => value.toLowerCase().includes((selectedGenre?.value ?? genre).toLowerCase())) || item.genres.length === 0;
+    const matchesGenre = genre === "Все" || item.genres.some((value) =>
+      value.toLowerCase().includes((selectedGenre?.value ?? genre).toLowerCase()) ||
+      value.toLowerCase().includes(genre.toLowerCase())
+    ) || item.genres.length === 0;
     return matchesGenre && (year === "Все" || String(item.year) === year);
   }), [anime, genre, year]);
   const reset = () => { setQuery(""); setGenre("Все"); setType("Все"); setYear("Все"); setSort("popular"); setPage(1); };
@@ -62,7 +65,7 @@ export function CatalogExplorer() {
     </div></div>
     {filtersOpen && <section className="filter-panel"><div className="filter-group"><strong>Жанр</strong><div className="filter-chips">{["Все", ...genres.map((item) => item.label)].map((item) => <button type="button" key={item} onClick={() => setGenre(item)} className={genre === item ? "selected" : ""}>{item}</button>)}</div></div>
       <div className="filter-row"><label>Тип произведения<select value={type} onChange={(event) => { setType(event.target.value); setPage(1); }}><option>Все</option><option>TV</option><option>Movie</option><option>OVA</option><option>ONA</option><option>Special</option></select></label>
-        <label>Год выхода<select value={year} onChange={(event) => setYear(event.target.value)}><option>Все</option>{Array.from({ length: 27 }, (_, index) => String(2026 - index)).map((item) => <option key={item}>{item}</option>)}</select></label><button type="button" className="reset-filters" onClick={reset}>Сбросить фильтры <X size={14} /></button></div>
+        <label>Год выхода<select value={year} onChange={(event) => setYear(event.target.value)}><option>Все</option>{Array.from({ length: 27 }, (_, index) => String(new Date().getFullYear() - index)).map((item) => <option key={item}>{item}</option>)}</select></label><button type="button" className="reset-filters" onClick={reset}>Сбросить фильтры <X size={14} /></button></div>
     </section>}
     {fallback && <div className="source-note">Внешний источник сейчас недоступен. Показана локальная демонстрационная подборка.</div>}
     {loading && <div className="loading-line"><span /> Обновляем подборку...</div>}

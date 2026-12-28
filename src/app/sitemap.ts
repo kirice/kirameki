@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://kirameki.vercel.app";
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!baseUrl) return [];
   return [
     { url: baseUrl, changeFrequency: "daily", priority: 1 },
     { url: baseUrl + "/catalog", changeFrequency: "daily", priority: 0.9 },
