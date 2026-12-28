@@ -2,6 +2,7 @@
   "name": "kirameki",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "engines": { "node": ">=20.9.0" },
   "packageManager": "npm@10.9.2",
   "scripts": {
@@ -9,7 +10,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test"
   },
   "dependencies": {
     "lucide-react": "^1.96.0",
